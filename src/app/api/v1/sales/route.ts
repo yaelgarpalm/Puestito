@@ -27,6 +27,10 @@ const saleSchema = z.object({
   codiAmount: z.number().min(0).optional(),
   isDemo: z.boolean().optional(),
   idempotencyKey: z.string().max(120).optional(),
+  /** Venta registrada sin conexión: hora real en que se hizo (ISO). */
+  occurredAt: z.string().datetime().optional(),
+  /** Total que vio el vendedor (solo para avisar si cambió el precio). */
+  clientTotal: z.number().min(0).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -93,8 +97,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await createSale(data as CreateSaleInput, auth.principal.userId);
-    return ok(result, { status: 201 });
+    const input: CreateSaleInput = {
+      ...data,
+      occurredAt: data.occurredAt ? new Date(data.occurredAt) : undefined,
+    };
+    const result = await createSale(input, auth.principal.userId);
+    return ok(result, { status: result.replayed ? 200 : 201 });
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Error al crear la venta", 422);
   }

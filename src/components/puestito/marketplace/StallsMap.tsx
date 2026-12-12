@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { StallMapItem } from "./StallsMapInner";
+import type { MapView } from "./MapTypeToggle";
 
 const StallsMapInner = dynamic(() => import("./StallsMapInner"), {
   ssr: false,
@@ -19,6 +20,8 @@ export interface StallsMapProps {
   marketLng?: number | null;
   stalls: StallMapItem[];
   className?: string;
+  /** Vista inicial: mapa de calles o satélite. */
+  initialView?: MapView;
 }
 
 export default function StallsMap(props: StallsMapProps) {

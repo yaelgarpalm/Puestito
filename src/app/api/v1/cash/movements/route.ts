@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { verifyCsrf } from "@/lib/security";
 import { Prisma, MovementType } from "@prisma/client";
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const session = await prisma.cashSession.findUnique({
     where: { id: data.cashSessionId },
   });
-  if (!session || session.status !== "OPEN") {
+  if (!session || !canAccessStall(auth.principal, session.stallId) || session.status !== "OPEN") {
     return fail("Sesión de caja no abierta", 409);
   }
 
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     data: {
       cashSessionId: session.id,
       type: data.type as MovementType,
-      amount: new Prisma.Decimal(data.amount),
+      amount: new Prisma.Decimal(String(data.amount)),
       method: "CASH",
       description: data.description,
       createdById: auth.principal.userId,

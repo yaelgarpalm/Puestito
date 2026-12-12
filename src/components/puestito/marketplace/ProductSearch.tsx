@@ -1,9 +1,11 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
+import { ProductPhoto } from "@/components/puestito/product-photo";
 import { useEffect, useRef, useState } from "react";
 import { inAppDirectionsHref } from "@/lib/directions";
 import Link from "next/link";
-import { Search, Package, Navigation, Store, ArrowRight } from "lucide-react";
+import { Search, Navigation, Store, ArrowRight } from "lucide-react";
 import { fmtMXN } from "@/components/puestito/ui";
 import RatingStars from "./RatingStars";
 
@@ -104,11 +106,11 @@ export default function ProductSearch({
 
         {!loading && searched && results.length === 0 && (
           <div className="rounded-2xl border border-dashed border-[#E4D8C3] bg-white p-10 text-center">
-            <Package size={32} className="mx-auto text-stone-300 mb-2" />
-            <p className="text-sm text-stone-500">
+            <CanelitoSticker name="buscar" size={112} motion="float" className="mx-auto mb-2" />
+            <p className="text-base font-semibold text-[#302D24]">
               No encontramos &ldquo;{query}&rdquo; en los puestos activos.
             </p>
-            <p className="text-xs text-stone-400 mt-1">Prueba con otro nombre o revisa el croquis del mercado.</p>
+            <p className="mt-1 text-base text-[#3D392F]">Prueba con otro nombre o revisa el croquis del mercado.</p>
           </div>
         )}
 
@@ -120,12 +122,7 @@ export default function ProductSearch({
               className="bg-white rounded-2xl border border-[#E4D8C3] p-4 shadow-sm flex gap-4"
             >
               <div className="h-20 w-20 shrink-0 rounded-2xl bg-[#F3E9D7] overflow-hidden grid place-items-center">
-                {p.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
-                ) : (
-                  <Package size={28} className="text-[#B75D29]/40" />
-                )}
+                <ProductPhoto src={p.imageUrl} name={p.name} textClassName="text-2xl" />
               </div>
 
               <div className="flex-1 min-w-0">

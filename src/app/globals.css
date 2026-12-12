@@ -542,3 +542,144 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sacude { animation: none; }
 }
+
+/* Aparece al entrar en pantalla (sin JavaScript; navegadores sin soporte lo muestran directo) */
+@supports (animation-timeline: view()) {
+  .revela {
+    animation: entra linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .revela { animation: none; }
+}
+
+/* Toldito de cada puesto */
+.toldito {
+  position: relative;
+  z-index: 2;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, var(--toldo, #b75d29) 0 22px, #f7f0e4 22px 44px);
+}
+.toldito::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 12px;
+  background: inherit;
+  -webkit-mask: radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) 0 0 / 22px 12px repeat-x;
+  mask: radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) 0 0 / 22px 12px repeat-x;
+  transform-origin: top;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .toldito::after {
+  transform: scaleY(1.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toldito::after { transition: none; }
+}
+
+/* Punto de "abierto ahora" */
+.pulso {
+  animation: pulso 2s ease-out infinite;
+}
+@keyframes pulso {
+  0% { box-shadow: 0 0 0 0 rgb(47 125 79 / 0.55); }
+  100% { box-shadow: 0 0 0 10px rgb(47 125 79 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso { animation: none; }
+}
+
+/* Aviso de pago confirmado (pantalla completa) */
+.pago-overlay { animation: pago-fondo 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pago-check { animation: pago-crece 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pago-aro {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: pago-trazo 0.55s 0.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pago-palomita {
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: pago-trazo 0.4s 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes pago-fondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pago-crece { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pago-trazo { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pago-overlay, .pago-check { animation: none; }
+  .pago-aro, .pago-palomita { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Ticket digital: al imprimir solo sale el ticket (solo en páginas que lo tienen). */
+@media print {
+  body:has(.ticket-print) * { visibility: hidden; }
+  body:has(.ticket-print) .ticket-print,
+  body:has(.ticket-print) .ticket-print * { visibility: visible; }
+  body:has(.ticket-print) .ticket-print { position: absolute; left: 0; top: 0; width: 80mm; }
+}
+
+/* Cartel del QR permanente del puesto: oculto en pantalla, a página completa al imprimir. */
+.qr-poster { display: none; }
+@media print {
+  @page { size: letter portrait; margin: 14mm; }
+  body:has(.qr-poster) * { visibility: hidden; }
+  body:has(.qr-poster) .qr-poster,
+  body:has(.qr-poster) .qr-poster * { visibility: visible; }
+  body:has(.qr-poster) .qr-poster {
+    display: flex; flex-direction: column; align-items: center; gap: 10mm;
+    position: absolute; inset: 0; padding: 12mm; text-align: center;
+    color: #302D24; background: #fff; border: 3mm solid #B75D29; border-radius: 8mm;
+  }
+  .qr-poster-kicker { font-size: 30pt; font-weight: 800; color: #B75D29; }
+  .qr-poster-title { font-size: 24pt; font-weight: 800; }
+  .qr-poster-code { padding: 6mm; border: 1mm solid #302D24; border-radius: 4mm; }
+  .qr-poster-steps { font-size: 18pt; font-weight: 600; list-style: decimal; text-align: left; }
+  .qr-poster-foot { font-size: 14pt; margin-top: auto; }
+}
+
+/* Accesibilidad: tamaño de letra elegido en Ajustes (todo escala porque Tailwind usa rem). */
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="xl"] { font-size: 125%; }
+
+/* Foco visible en cualquier control navegado con teclado, aunque no tenga .puestito-focus. */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="radio"], [tabindex]):focus-visible {
+  outline: 3px solid #B75D29;
+  outline-offset: 2px;
+}
+
+/* ─── Stickers de Canelito ─────────────────────────────────────────────
+   Solo transform/opacity (baratos en teléfonos sencillos). Sin movimiento
+   si la persona pidió reducirlo: el sticker se queda quieto y visible. */
+.canelito-sticker { transform-origin: 50% 85%; }
+@media (prefers-reduced-motion: no-preference) {
+  .canelito-sticker--pop { animation: canelito-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .canelito-sticker--float { animation: canelito-sticker-float 3.6s ease-in-out infinite; }
+  .canelito-sticker--wiggle { animation: canelito-wiggle 2.8s ease-in-out infinite; }
+  .canelito-sticker--nap { animation: canelito-nap 4.2s ease-in-out infinite; }
+}
+@keyframes canelito-pop {
+  0% { opacity: 0; transform: scale(0.6) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes canelito-sticker-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes canelito-wiggle {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-5deg); }
+  84% { transform: rotate(4deg); }
+  92% { transform: rotate(-2deg); }
+}
+@keyframes canelito-nap {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 0.97); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .canelito-toast { animation: canelito-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+}

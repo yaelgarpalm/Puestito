@@ -1,5 +1,37 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+
+import { staffRedirect } from './lib/staff-guard'
+
+const SECURE_COOKIE = process.env.NODE_ENV === 'production'
+
+/**
+ * Protección de paneles por rol (la API vuelve a validar todo en servidor):
+ * - /admin: solo roles de administración; el resto va a /puesto.
+ * - /puesto: requiere tener un puesto (o ser superadmin); un admin va a /admin y un comprador a /mercados.
+ * Rutas públicas (/mercados, /ingresar, /comprobante, /api/auth…) no pasan por aquí.
+ */
+async function guardStaffPages(request: NextRequest): Promise<NextResponse | null> {
+  const { pathname } = request.nextUrl
+  if (!pathname.startsWith('/admin') && !pathname.startsWith('/puesto')) return null
+  const secret = process.env.NEXTAUTH_SECRET
+  // Sin secreto (desarrollo local) no se puede leer la sesión aquí: lo resuelven el panel y la API.
+  if (!secret) return null
+  let token = null
+  try {
+    token = await getToken({
+      req: request,
+      secret,
+      secureCookie: SECURE_COOKIE,
+      cookieName: `${SECURE_COOKIE ? '__Secure-' : ''}next-auth.session-token`,
+    })
+  } catch {
+    return null
+  }
+  const to = staffRedirect(pathname, token)
+  return to ? NextResponse.redirect(new URL(to, request.url)) : null
+}
 
 /**
  * Rate limiting en memoria (simple).
@@ -48,6 +80,9 @@ const SENSITIVE_ENDPOINTS = [
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl
+
+    const guard = await guardStaffPages(request)
+    if (guard) return guard
 
     // Rate limiting para APIs
     if (pathname.startsWith('/api')) {

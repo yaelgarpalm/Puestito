@@ -1,6 +1,6 @@
 /* Puestito service worker — cache-first para estáticos, network-first para API. */
-const CACHE = "puestito-v4";
-const PRECACHE = ["/", "/puesto", "/puesto/login", "/mercados", "/manifest.webmanifest"];
+const CACHE = "puestito-v5";
+const PRECACHE = ["/", "/puesto", "/puesto/login", "/puesto/cobrar", "/puesto/cobrar-rapido", "/mercados", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

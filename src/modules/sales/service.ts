@@ -23,6 +23,33 @@ export interface CreateSaleInput {
   codiAmount?: number;
   isDemo?: boolean;
   idempotencyKey?: string;
+  /** Hora real de la venta cuando se registró sin conexión (se valida: máx. 7 días atrás). */
+  occurredAt?: Date;
+  /** Total que vio el vendedor en su dispositivo; solo para avisar si el precio cambió. */
+  clientTotal?: number;
+}
+
+export interface CreateSaleResult {
+  saleId: string;
+  number: string;
+  status: string;
+  total: string;
+  /** true si el total calculado en servidor no coincide con el que vio el vendedor. */
+  priceChanged?: boolean;
+  /** true si esta llamada fue un reintento de una venta ya registrada. */
+  replayed?: boolean;
+}
+
+const MAX_OFFLINE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function resultFromSale(sale: { id: string; number: string; status: string; total: Prisma.Decimal }): CreateSaleResult {
+  return { saleId: sale.id, number: sale.number, status: sale.status, total: sale.total.toString(), replayed: true };
+}
+
+function isUniqueViolation(e: unknown, field: string): boolean {
+  if (!(e instanceof Prisma.PrismaClientKnownRequestError) || e.code !== "P2002") return false;
+  const target = (e.meta as { target?: unknown } | undefined)?.target;
+  return Array.isArray(target) ? target.includes(field) : String(target ?? "").includes(field);
 }
 
 /**
@@ -31,12 +58,28 @@ export interface CreateSaleInput {
  * - CoDi/tarjeta: la venta queda PENDING_PAYMENT hasta confirmación del proveedor.
  * - Nunca se marca PAID por generar el QR.
  */
-export async function createSale(input: CreateSaleInput, actorId?: string) {
-  const idemKey =
-    input.idempotencyKey ??
-    `sale:${input.stallId}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+export async function createSale(input: CreateSaleInput, actorId?: string): Promise<CreateSaleResult> {
+  // La clave del cliente se acota al puesto: una clave de otro puesto nunca devuelve una venta ajena.
+  const idemKey = input.idempotencyKey
+    ? `sale:${input.stallId}:${input.idempotencyKey}`
+    : `sale:${input.stallId}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+
+  // Reintento de una venta que ya existe (incluye el caso en que se cayó la red justo después de guardarla).
+  const existing = await prisma.sale.findUnique({ where: { idempotencyKey: idemKey } });
+  if (existing) return resultFromSale(existing);
+
   const { duplicate, response } = await beginIdempotent(idemKey, "sale.create");
-  if (duplicate) return response as { saleId: string; status: string };
+  if (duplicate) return { ...(response as CreateSaleResult), replayed: true };
+
+  let occurredAt: Date | undefined;
+  if (input.occurredAt) {
+    const t = input.occurredAt.getTime();
+    const now = Date.now();
+    if (Number.isNaN(t) || t > now + 5 * 60_000 || now - t > MAX_OFFLINE_AGE_MS) {
+      throw new Error("La hora de la venta sin conexión no es válida");
+    }
+    occurredAt = input.occurredAt;
+  }
 
   if (!input.items.length) throw new Error("La venta no tiene productos");
 
@@ -68,7 +111,8 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
         ? catalog.promoPrice
         : catalog.price
       : null;
-    const unitPrice = catalogPrice != null ? Number(catalogPrice) : item.unitPrice;
+    // Dinero siempre en Decimal: el precio de catálogo manda; el monto libre viene como texto exacto.
+    const unitPrice = catalogPrice ?? new Prisma.Decimal(String(item.unitPrice));
     // Venta por peso: cantidad a 3 decimales e importe redondeado a centavos.
     const qty = new Prisma.Decimal(item.quantity).toDecimalPlaces(3, Prisma.Decimal.ROUND_HALF_UP);
     if (qty.lessThanOrEqualTo(0)) throw new Error("Cantidad inválida");
@@ -82,7 +126,7 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
       productId: item.productId ?? null,
       name: catalog?.name ?? item.name,
       quantity: qty,
-      unitPrice: new Prisma.Decimal(unitPrice),
+      unitPrice,
       discount,
       total,
       notes: item.notes,
@@ -106,13 +150,13 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
   const saleStatus =
     input.paymentMethod === "CASH"
       ? SaleStatus.PAID
-      : input.paymentMethod === "MIXED" && (input.cashAmount ?? 0) >= Number(total)
+      : input.paymentMethod === "MIXED" && new Prisma.Decimal(String(input.cashAmount ?? 0)).greaterThanOrEqualTo(total)
         ? SaleStatus.PAID
         : SaleStatus.PENDING_PAYMENT;
 
-  const sale = await prisma.$transaction(async (tx) => {
+  const createInTx = (attempt: number) => prisma.$transaction(async (tx) => {
     const count = await tx.sale.count({ where: { stallId: stall.id } });
-    const number = `V-${String(count + 1).padStart(6, "0")}`;
+    const number = `V-${String(count + 1 + attempt).padStart(6, "0")}`;
 
     const created = await tx.sale.create({
       data: {
@@ -128,6 +172,7 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
         notes: input.notes,
         isDemo: input.isDemo ?? false,
         idempotencyKey: idemKey,
+        ...(occurredAt ? { createdAt: occurredAt } : {}),
         items: { create: items },
       },
       include: { items: true },
@@ -240,11 +285,31 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
     return created;
   });
 
-  const result = {
+  let sale: Awaited<ReturnType<typeof createInTx>> | undefined;
+  for (let attempt = 0; attempt < 3 && !sale; attempt++) {
+    try {
+      sale = await createInTx(attempt);
+    } catch (e) {
+      // Doble envío simultáneo: la otra petición ya guardó la venta con esta clave.
+      if (isUniqueViolation(e, "idempotencyKey")) {
+        const winner = await prisma.sale.findUnique({ where: { idempotencyKey: idemKey } });
+        if (winner) return resultFromSale(winner);
+      }
+      // Dos ventas del mismo puesto al mismo tiempo tomaron el mismo folio: se reintenta con el siguiente.
+      if (isUniqueViolation(e, "number") && attempt < 2) continue;
+      throw e;
+    }
+  }
+  if (!sale) throw new Error("No se pudo registrar la venta");
+
+  const priceChanged =
+    input.clientTotal != null && !new Prisma.Decimal(String(input.clientTotal)).equals(sale.total);
+  const result: CreateSaleResult = {
     saleId: sale.id,
     number: sale.number,
     status: sale.status,
     total: sale.total.toString(),
+    ...(priceChanged ? { priceChanged: true } : {}),
   };
   await completeIdempotent(idemKey, result);
   return result;

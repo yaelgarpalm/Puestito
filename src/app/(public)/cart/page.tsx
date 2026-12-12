@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { cartApi, type CartData } from "@/lib/storefront/cart-client";
@@ -27,6 +28,8 @@ export default function CartPage() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial al montar: load() actualiza el estado cuando responde la API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
@@ -67,7 +70,7 @@ export default function CartPage() {
   if (!cart || cart.items.length === 0) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <p className="text-5xl mb-4">🛒</p>
+        <CanelitoSticker name="a-comprar" size={128} motion="float" className="mx-auto mb-3" />
         <h1 className="text-xl font-bold text-[#302D24]">Tu pedido está vacío</h1>
         <p className="text-[#6E675A] mt-2">Explora el catálogo y agrega productos.</p>
         <Link

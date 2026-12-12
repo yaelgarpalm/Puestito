@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { loadCart, itemUnitPrice } from "@/lib/store/cart";
+import { itemUnitPrice } from "@/lib/store/cart";
 import { findActiveCoupon, couponDiscount } from "@/lib/store/coupons";
 
 export type CheckoutItem = {

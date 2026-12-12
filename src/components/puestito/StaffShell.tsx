@@ -12,6 +12,13 @@ import {
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
+import PaymentConfirmation from "@/components/puestito/payment-confirmation";
+import OfflineStatus from "@/components/puestito/offline-status";
+import PinLock from "@/components/puestito/pin-lock";
+import { RoleBadge } from "@/components/ui/role-badge";
+
+/** Vista de cobro sin distracciones: sin menús ni asistente. */
+export const QUICK_CHARGE_PATH = "/puesto/cobrar-rapido";
 
 interface NavItem { href: string; label: string; icon: ReactNode }
 
@@ -27,6 +34,9 @@ const MERCHANT_NAV: NavItem[] = [
   { href: "/puesto/qr", label: "QR CoDi", icon: <QrCode size={20} strokeWidth={1.8} /> },
   { href: "/puesto/ajustes", label: "Ajustes", icon: <Settings size={20} strokeWidth={1.8} /> },
 ];
+
+/** Lo único que ve un teléfono en modo ayudante (el servidor también lo hace cumplir). */
+const HELPER_NAV = new Set(["/puesto/cobrar", "/puesto/pedidos"]);
 
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Panel", icon: <LayoutDashboard size={20} strokeWidth={1.8} /> },
@@ -76,9 +86,24 @@ export function StaffShell({
     }
   }, [status, isStaff, router, isLoginPage]);
 
+  // Ctrl+Shift+C abre "Solo cobrar" desde cualquier vista del panel del vendedor.
+  useEffect(() => {
+    if (mode !== "merchant") return;
+    router.prefetch(QUICK_CHARGE_PATH);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        router.push(QUICK_CHARGE_PATH);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, router]);
+
   if (isLoginPage) return <>{children}</>;
 
-  if (status === "loading" || !isStaff) {
+  // Durante un update() de la sesión (modo ayudante) status vuelve a "loading": no desmontar la pantalla.
+  if ((status === "loading" && !session) || !isStaff) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F0E4]">
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#B75D29]/20 border-t-[#B75D29]" />
@@ -86,7 +111,20 @@ export function StaffShell({
     );
   }
 
-  const nav = mode === "merchant" ? MERCHANT_NAV : ADMIN_NAV;
+  // Pantallas a pantalla completa, sin menú: cobro rápido y primer cobro de práctica.
+  if (mode === "merchant" && (pathname === QUICK_CHARGE_PATH || pathname === "/puesto/primer-cobro")) {
+    return (
+      <>
+        {children}
+        <PaymentConfirmation />
+        <PinLock />
+      </>
+    );
+  }
+
+  const helperMode = session?.puestito?.helperMode === true;
+  const nav = mode === "merchant" ? (helperMode ? MERCHANT_NAV.filter((i) => HELPER_NAV.has(i.href)) : MERCHANT_NAV) : ADMIN_NAV;
+  const mobileTabs = helperMode ? MOBILE_TABS.filter((t) => t.href === "/__cobrar__" || HELPER_NAV.has(t.href)) : MOBILE_TABS;
   const home = mode === "merchant" ? "/puesto" : "/admin";
   const userName = session?.user?.name ?? session?.user?.email ?? "Cuenta";
 
@@ -102,7 +140,7 @@ export function StaffShell({
             onClick={() => setOpen(false)}
             aria-current={active ? "page" : undefined}
             className={clsx(
-              "puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-[background-color,color] duration-150",
+              "puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold transition-[background-color,color] duration-150",
               active
                 ? "bg-[#F3E9D7] text-[#302D24]"
                 : "text-[#6E675A] hover:bg-[#F7F0E4] hover:text-[#302D24]",
@@ -118,7 +156,7 @@ export function StaffShell({
       <div className="my-2 border-t border-[#E4D8C3]" />
       <button
         onClick={() => signOut({ callbackUrl: "/puesto/login" })}
-        className="puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#D94B4B] hover:bg-[#FBEAEA] transition-[background-color] duration-150"
+        className="puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold text-[#D94B4B] hover:bg-[#FBEAEA] transition-[background-color] duration-150"
       >
         <LogOut size={20} strokeWidth={1.8} />
         Cerrar sesión
@@ -141,7 +179,11 @@ export function StaffShell({
         </div>
         <div className="border-t border-[#EFE3C9] px-5 py-4">
           <p className="text-sm font-semibold text-[#302D24] truncate">{userName}</p>
-          <p className="text-xs text-[#6E675A] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
+          {session?.puestito?.role ? (
+            <RoleBadge role={session.puestito.role} className="mt-0.5" />
+          ) : (
+            <p className="text-base text-[#3D392F] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
+          )}
         </div>
       </aside>
 
@@ -154,7 +196,7 @@ export function StaffShell({
         <button
           onClick={() => setOpen(true)}
           aria-label="Abrir menú"
-          className="puestito-touch puestito-focus grid h-10 w-10 place-items-center rounded-xl text-[#302D24] hover:bg-[#F7F0E4]"
+          className="puestito-touch puestito-focus grid h-12 w-12 place-items-center rounded-xl text-[#302D24] hover:bg-[#F7F0E4]"
         >
           <Menu size={22} />
         </button>
@@ -187,32 +229,42 @@ export function StaffShell({
       )}
 
       <main className={clsx("px-4 py-6 md:ml-60 md:px-8", mode === "merchant" && "pb-28")}>
+        {mode === "merchant" && helperMode && (
+          <Link href="/puesto/ayudante" className="puestito-focus mb-3 flex min-h-14 items-center justify-between gap-2 rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">
+            Modo ayudante: puedes cobrar, no ver totales
+            <span className="underline">Salir</span>
+          </Link>
+        )}
+        {mode === "merchant" && <OfflineStatus />}
         {children}
       </main>
 
       <ChatWidget context={mode === "admin" ? "admin" : "seller"} />
+      {mode === "merchant" && <PaymentConfirmation />}
+      {mode === "merchant" && <PinLock />}
 
       {/* Bottom nav merchant (mobile) — COBRAR elevado al centro */}
       {mode === "merchant" && (
         <nav
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4D8C3] bg-white/95 backdrop-blur-md"
+          className={clsx("md:hidden fixed bottom-0 inset-x-0 z-40 grid border-t border-[#E4D8C3] bg-white/95 backdrop-blur-md", helperMode ? "grid-cols-2" : "grid-cols-5")}
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           aria-label="Navegación rápida"
         >
-          {MOBILE_TABS.map((item) => {
+          {mobileTabs.map((item) => {
             if (item.href === "/__cobrar__") {
-              const active = pathname === "/puesto/cobrar";
+              const active = pathname === QUICK_CHARGE_PATH;
               return (
-                <div key={item.href} className="flex justify-center -mt-7">
+                <div key={item.href} className="flex justify-center -mt-8">
                   <Link
-                    href="/puesto/cobrar"
+                    href={QUICK_CHARGE_PATH}
                     aria-label="Cobrar"
                     className={clsx(
-                      "puestito-touch puestito-focus grid h-14 w-14 place-items-center rounded-2xl text-white shadow-[0_8px_20px_rgba(23,34,28,0.28)] transition-[transform,background-color] duration-150 active:scale-95",
+                      "puestito-touch puestito-focus flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl text-base font-extrabold text-white shadow-[0_8px_20px_rgba(23,34,28,0.28)] transition-[transform,background-color] duration-150 active:scale-95 motion-reduce:active:scale-100",
                       active ? "bg-[#302D24]" : "bg-[#B75D29]",
                     )}
                   >
                     {item.icon}
+                    Cobrar
                   </Link>
                 </div>
               );
@@ -224,8 +276,8 @@ export function StaffShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "puestito-touch puestito-focus flex flex-col items-center justify-center gap-0.5 pt-2.5 pb-2 text-[10px] font-semibold transition-colors duration-150",
-                  active ? "text-[#B75D29]" : "text-[#6E675A]",
+                  "puestito-touch puestito-focus flex min-h-16 flex-col items-center justify-center gap-0.5 pt-2 pb-2 text-base font-bold leading-tight transition-colors duration-150",
+                  active ? "text-[#B75D29]" : "text-[#302D24]",
                 )}
               >
                 {item.icon}

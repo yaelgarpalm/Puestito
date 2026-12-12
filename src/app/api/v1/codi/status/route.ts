@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { PaymentStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     where: { id: saleId },
     include: { payments: true, peysQrs: true },
   });
-  if (!sale) return fail("Venta no encontrada", 404);
+  if (!sale || !canAccessStall(auth.principal, sale.stallId)) return fail("Venta no encontrada", 404);
 
   const codiPayment = sale.payments.find((p) => p.method === "CODI");
   return ok({
@@ -35,5 +35,11 @@ export async function GET(req: NextRequest) {
         }
       : null,
     isPaid: codiPayment?.status === PaymentStatus.CONFIRMED,
+    /** El cobro ya no se puede pagar (QR vencido, rechazado o venta cancelada). */
+    isExpired:
+      sale.status === "CANCELLED" ||
+      codiPayment?.status === PaymentStatus.FAILED ||
+      codiPayment?.status === PaymentStatus.EXPIRED ||
+      sale.peysQrs[0]?.status === "EXPIRED",
   });
 }

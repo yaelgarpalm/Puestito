@@ -128,6 +128,9 @@ export async function confirmPayment(input: {
       where: { id: stallId },
       include: { members: { include: { user: { select: { telegramChatId: true } } } } },
     });
+    const saleNumber = saleId
+      ? (await tx.sale.findUnique({ where: { id: saleId }, select: { number: true } }))?.number
+      : undefined;
     for (const member of stall?.members ?? []) {
       if (member.user?.telegramChatId) telegramChats.push(member.user.telegramChatId);
       await tx.notification.create({
@@ -139,7 +142,7 @@ export async function confirmPayment(input: {
           type: "payment.received",
           title: "Pago recibido",
           body: `¡Te llegaron ${formatMXN(input.amount)}!`,
-          data: { saleId, amount: input.amount, externalId: input.externalId },
+          data: { saleId, saleNumber, method: "CODI", amount: input.amount, externalId: input.externalId },
         },
       });
     }

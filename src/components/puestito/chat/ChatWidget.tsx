@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -221,6 +222,7 @@ function CopyButton({ text }: { text: string }) {
 
 export function ChatWidget({ context, marketId }: { context: ChatContext; marketId?: string }) {
   const [open, setOpen] = useState(false);
+  const compact = context === "seller";
   const [liveOpen, setLiveOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -579,18 +581,19 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
     <>
       {/* Botón flotante */}
       {!open && !liveOpen && (
-        <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
-          <div
+        <div className={`fixed right-4 z-50 flex flex-col items-end gap-2 md:bottom-6 ${compact ? "bottom-24" : "bottom-20"}`}>
+          {/* En el panel del vendedor el saludo tapaba cifras y botones: ahí solo queda el botón. */}
+          {!compact && <div
             role="status"
             className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#4A3B2A] shadow-lg shadow-[#4A3B2A]/10 dark:border-white/10 dark:bg-[#3A352C] dark:text-[#EFE3C9]"
           >
             ¡Hola! Soy Canelito, tu chatbot de Puestito 🐾
-          </div>
+          </div>}
           <button
             type="button"
             onClick={openChat}
             aria-label="Abrir el chatbot de Canelito"
-            className="canelito-float h-20 w-20 overflow-hidden rounded-[1.75rem] border-2 border-white bg-[#F7DCCB] shadow-xl shadow-[#B75D29]/30 transition hover:scale-110 active:scale-95 md:h-24 md:w-24"
+            className={`canelito-float overflow-hidden ${compact ? "h-14 w-14 md:h-16 md:w-16" : "h-20 w-20 md:h-24 md:w-24"} rounded-[1.75rem] border-2 border-white bg-[#F7DCCB] shadow-xl shadow-[#B75D29]/30 transition hover:scale-110 active:scale-95 motion-reduce:hover:scale-100`}
           >
             <Image
               src="/image/canelito-avatar.png"
@@ -729,7 +732,8 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
                 >
                   {m.role === "user" ? m.content : <BotText text={m.content} />}
                   {m.role === "assistant" && m.streaming && !m.content && (
-                    <span className="inline-flex gap-1 py-1">
+                    <span className="inline-flex items-center gap-1 py-1">
+                      <CanelitoSticker name="escribiendo-respuesta" size={48} motion="float" className="mr-1" />
                       {[0, 1, 2].map((d) => (
                         <span
                           key={d}

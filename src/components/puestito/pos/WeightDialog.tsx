@@ -78,7 +78,7 @@ export default function WeightDialog({
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-bold text-[#302D24]">{product.name}</p>
-            <p className="text-xs text-[#6E675A]">
+            <p className="text-base text-[#3D392F]">
               {fmtMXN(product.price)} por {short}
             </p>
           </div>
@@ -86,13 +86,13 @@ export default function WeightDialog({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="grid h-8 w-8 place-items-center rounded-full text-[#6E675A] hover:bg-stone-100"
+            className="grid h-8 w-8 place-items-center rounded-full text-[#3D392F] hover:bg-stone-100"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div role="tablist" className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-[#F7F0E4] p-1 text-sm font-semibold">
+        <div role="tablist" className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-[#F7F0E4] p-1 text-base font-semibold">
           {([
             ["weight", "Por peso"],
             ["amount", "Por monto"],
@@ -103,7 +103,7 @@ export default function WeightDialog({
               role="tab"
               aria-selected={mode === m}
               onClick={() => setMode(m)}
-              className={`rounded-lg py-2 transition ${mode === m ? "bg-white text-[#302D24] shadow-sm" : "text-[#6E675A]"}`}
+              className={`rounded-lg py-2 transition ${mode === m ? "bg-white text-[#302D24] shadow-sm" : "text-[#3D392F]"}`}
             >
               {label}
             </button>
@@ -129,7 +129,7 @@ export default function WeightDialog({
                   onChange={(e) => setWeight(e.target.value.replace(/[^\d.,]/g, ""))}
                   className="w-full rounded-2xl border border-[#E4D8C3] bg-[#F7F0E4] py-4 pl-4 pr-14 text-right text-3xl font-bold tabular-nums text-[#302D24] focus:border-[#B75D29] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/20"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-[#6E675A]">
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-[#3D392F]">
                   {short}
                 </span>
               </label>
@@ -139,7 +139,7 @@ export default function WeightDialog({
                     key={p.value}
                     type="button"
                     onClick={() => setWeight(String(p.value))}
-                    className="rounded-xl border border-[#E4D8C3] py-2 text-sm font-semibold text-[#302D24] transition hover:border-[#B75D29] active:scale-95"
+                    className="rounded-xl border border-[#E4D8C3] py-2 text-base font-semibold text-[#302D24] transition hover:border-[#B75D29] active:scale-95"
                   >
                     {p.label}
                   </button>
@@ -149,7 +149,7 @@ export default function WeightDialog({
           ) : (
             <label className="relative block">
               <span className="sr-only">Monto en pesos</span>
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-semibold text-[#6E675A]">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-semibold text-[#3D392F]">$</span>
               <input
                 ref={inputRef}
                 inputMode="decimal"
@@ -163,7 +163,7 @@ export default function WeightDialog({
           )}
 
           <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#302D24] px-4 py-3 text-white">
-            <span className="text-sm text-white/70">
+            <span className="text-base text-white/90">
               {valid ? formatQty(qty, product.unit, { grams: true }) : `0 ${short}`}
             </span>
             <span className="text-xl font-bold tabular-nums">{fmtMXN(total)}</span>

@@ -1,5 +1,6 @@
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import Link from "next/link";
-import { ChevronLeft, Navigation } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import DirectionsView from "@/components/puestito/marketplace/directions/DirectionsView";
 
 export const metadata = { title: "Cómo llegar" };
@@ -29,9 +30,7 @@ export default async function RutaPage({
         >
           <ChevronLeft size={18} />
         </Link>
-        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#168653] text-white">
-          <Navigation size={18} />
-        </span>
+        <CanelitoSticker name="como-llegar" size={56} motion="none" className="shrink-0" />
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#17221C]">Cómo llegar</h1>
           <p className="text-sm text-[#68756D] truncate">{name}</p>

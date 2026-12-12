@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,6 +49,7 @@ export default function RegisterPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-16">
       <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8">
+        <CanelitoSticker name="iniciar-sesion" size={96} motion="pop" className="mb-2" />
         <h1 className="text-2xl font-bold text-[#302D24]">Crear cuenta</h1>
         <p className="text-sm text-[#6E675A] mt-1">Para guardar pedidos, direcciones y favoritos.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">

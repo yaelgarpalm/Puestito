@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { inAppDirectionsHref } from "@/lib/directions";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { StallsMapProps } from "./StallsMap";
+import MapTypeToggle, { type MapView } from "./MapTypeToggle";
 
 export interface StallMapItem {
   id: string;
@@ -80,7 +81,9 @@ export default function StallsMapInner({
   marketLat,
   marketLng,
   stalls,
+  initialView = "map",
 }: StallsMapProps) {
+  const [view, setView] = useState<MapView>(initialView);
   const located = useMemo(
     () =>
       stalls.filter(
@@ -102,13 +105,32 @@ export default function StallsMapInner({
   }, [points]);
 
   return (
+    <div className="relative h-full w-full">
+    <MapTypeToggle value={view} onChange={setView} />
     <MapContainer
       center={fallbackCenter}
       zoom={17}
-      scrollWheelZoom
+      scrollWheelZoom zoomControl={false}
       className="h-full w-full"
     >
+        <ZoomControl position="bottomright" />
+      {view === "satellite" ? (
+        <>
+          <TileLayer
+            key="sat"
+            attribution="Imágenes &copy; Esri, Maxar, Earthstar Geographics"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            maxZoom={19}
+          />
+          <TileLayer
+            key="sat-labels"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+            maxZoom={19}
+          />
+        </>
+      ) : (
       <TileLayer
+        key="map"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
         url={`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png${
           process.env.NEXT_PUBLIC_CARTO_API_KEY
@@ -116,6 +138,7 @@ export default function StallsMapInner({
             : ""
         }`}
       />
+      )}
       <FitBounds points={points} />
 
       {marketLat != null && marketLng != null && (
@@ -169,5 +192,6 @@ export default function StallsMapInner({
         </Marker>
       ))}
     </MapContainer>
+    </div>
   );
 }

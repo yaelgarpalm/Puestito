@@ -2,6 +2,7 @@ import { NextAuthOptions, User } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { primaryRole } from "@/lib/authz";
 import {
   checkLoginAttempts,
   recordFailedAttempt,
@@ -52,7 +53,11 @@ export const authOptions: NextAuthOptions = {
 
         const user = await prisma.user.findUnique({
           where: { email: identifier },
-          include: { roles: true },
+          include: {
+            roles: true,
+            stallMemberships: { select: { stallId: true } },
+            marketMemberships: { select: { marketId: true } },
+          },
         });
 
         if (!user || !user.isActive) {
@@ -79,20 +84,45 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           role: "puestito",
           puestitoRoles: user.roles.map((r) => r.role).join(","),
+          puestitoRole: primaryRole(user.roles.map((r) => r.role)) ?? undefined,
+          puestitoStallIds: user.stallMemberships.map((m) => m.stallId),
+          puestitoMarketIds: user.marketMemberships.map((m) => m.marketId),
         } as User;
       },
     }),
   ],
 
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
+      // Modo ayudante: entrar no pide nada (solo baja permisos); salir exige la contraseña del dueño.
+      if (trigger === "update" && token.provider === "puestito" && token.puestitoUserId) {
+        const req = (session ?? {}) as { helper?: unknown; password?: unknown };
+        if (req.helper === "enter") token.puestitoHelperMode = true;
+        if (req.helper === "exit" && typeof req.password === "string" && token.puestitoHelperMode) {
+          const key = `helper-exit:${token.puestitoUserId}`;
+          if (checkLoginAttempts(key).allowed) {
+            const owner = await prisma.user.findUnique({ where: { id: token.puestitoUserId }, select: { passwordHash: true, isActive: true } });
+            if (owner?.isActive && (await bcrypt.compare(req.password, owner.passwordHash))) {
+              recordSuccessfulAttempt(key);
+              token.puestitoHelperMode = false;
+            } else {
+              recordFailedAttempt(key);
+            }
+          }
+        }
+        return token;
+      }
       if (user) {
         token.id = user.id;
         token.role = user.role ?? "customer";
         if (account?.provider === "puestito") {
           token.provider = "puestito";
           token.puestitoUserId = user.id;
-          token.puestitoRoles = (user as { puestitoRoles?: string }).puestitoRoles ?? "";
+          token.puestitoRoles = user.puestitoRoles ?? "";
+          // Rol principal y alcance: los usa el proxy para redirigir. La API siempre revalida en la base.
+          token.puestitoRole = user.puestitoRole;
+          token.puestitoStallIds = user.puestitoStallIds ?? [];
+          token.puestitoMarketIds = user.puestitoMarketIds ?? [];
         }
       }
       return token;
@@ -105,9 +135,17 @@ export const authOptions: NextAuthOptions = {
         role: token.role,
       };
       if (token.provider === "puestito") {
+        const stallIds = token.puestitoStallIds ?? [];
+        const marketIds = token.puestitoMarketIds ?? [];
         session.puestito = {
           userId: (token.puestitoUserId as string) ?? "",
           roles: ((token.puestitoRoles as string) ?? "").split(",").filter(Boolean),
+          role: token.puestitoRole ?? null,
+          stallIds,
+          marketIds,
+          stallId: stallIds[0] ?? null,
+          marketId: marketIds[0] ?? null,
+          helperMode: token.puestitoHelperMode === true,
         };
       }
 

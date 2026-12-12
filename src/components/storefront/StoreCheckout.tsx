@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getGuestToken } from "@/lib/storefront/cart-client";
@@ -83,6 +84,8 @@ export default function StoreCheckout() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial al montar: load() actualiza el estado cuando responde la API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
@@ -113,7 +116,7 @@ export default function StoreCheckout() {
     return (
       <div className="max-w-2xl mx-auto py-10">
         <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8 text-center">
-          <p className="text-5xl mb-3">✅</p>
+          <CanelitoSticker name={paymentMethod === "CODI" ? "pagar-con-codi" : "tu-pedido"} size={128} motion="pop" className="mx-auto mb-2" />
           <h1 className="text-2xl font-bold text-[#302D24]">¡Pedido confirmado!</h1>
           <p className="text-[#6E675A] mt-2">
             {paymentMethod === "CODI"
@@ -147,10 +150,16 @@ export default function StoreCheckout() {
                   </div>
                 )}
                 {o.id === result.orders[result.orders.length - 1]?.id && result.orders.length > 1 && null}
+                <Link
+                  href={`/pedido/${o.id}`}
+                  className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-[#302D24] px-4 text-base font-bold text-white"
+                >
+                  Seguir mi pedido: te avisamos cuando esté listo
+                </Link>
                 {idx === 0 && (
                   <Link
                     href="/account/orders"
-                    className="mt-4 inline-block text-sm text-[#9A4A20] hover:underline"
+                    className="mt-3 inline-block text-sm text-[#9A4A20] hover:underline"
                   >
                     Ver mis pedidos
                   </Link>
@@ -254,7 +263,9 @@ export default function StoreCheckout() {
           </div>
 
           <div className="bg-white rounded-2xl border border-[#E4D8C3] p-5 space-y-3">
-            <h2 className="font-bold text-[#302D24]">Pago</h2>
+            <h2 className="flex items-center gap-2 font-bold text-[#302D24]">
+              <CanelitoSticker name="formas-de-pago" size={56} motion="none" /> Pago
+            </h2>
             <label className="flex items-start gap-3 rounded-xl border border-[#E4D8C3] p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
               <input
                 type="radio"

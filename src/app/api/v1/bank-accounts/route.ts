@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { registerBankAccount } from "@/modules/payments/pey/bank-account";
 import { PeyError } from "@/modules/payments/pey/client";
 import { isValidClabe } from "@/lib/crypto";
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     where: { id: data.merchantId },
     include: { stall: true },
   });
-  if (!merchant) return fail("Comerciante no encontrado", 404);
+  if (!merchant || !canAccessStall(auth.principal, merchant.stallId)) return fail("Comerciante no encontrado", 404);
 
   try {
     const account = await registerBankAccount(data);

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { APIProvider, InfoWindow, Map, Marker, useMap } from "@vis.gl/react-google-maps";
 import type { StallMapItem } from "./StallsMapInner";
 import type { StallsMapProps } from "./StallsMap";
+import MapTypeToggle, { type MapView } from "./MapTypeToggle";
 import { inAppDirectionsHref } from "@/lib/directions";
 
 type LocatedStall = StallMapItem & { lat: number; lng: number };
@@ -42,7 +43,9 @@ export default function GoogleStallsMapInner({
   marketLat,
   marketLng,
   stalls,
+  initialView = "map",
 }: StallsMapProps) {
+  const [view, setView] = useState<MapView>(initialView);
   const located = useMemo(
     () =>
       stalls.filter(
@@ -65,11 +68,14 @@ export default function GoogleStallsMapInner({
   const [selected, setSelected] = useState<Selection | null>(null);
 
   return (
+    <div className="relative h-full w-full">
+    <MapTypeToggle value={view} onChange={setView} />
     <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""}>
       <Map
         className="h-full w-full"
         defaultCenter={center}
         defaultZoom={17}
+        mapTypeId={view === "satellite" ? "hybrid" : "roadmap"}
         gestureHandling="greedy"
         mapTypeControl={false}
         streetViewControl={false}
@@ -157,5 +163,6 @@ export default function GoogleStallsMapInner({
         )}
       </Map>
     </APIProvider>
+    </div>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 
+import { CanelitoToast } from "@/components/puestito/canelito-sticker";
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, PageHeader, Btn, Spinner, inputCls, EmptyState, fmtMXN } from "@/components/puestito/ui";
+import { Card, PageHeader, Btn, Spinner, inputCls, fmtMXN } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
 interface InvItem {
@@ -16,6 +19,7 @@ export default function InventarioPage() {
   const [loading, setLoading] = useState(true);
   const [moveFor, setMoveFor] = useState<string | null>(null);
   const [move, setMove] = useState({ type: "ENTRY", quantity: "", reason: "" });
+  const [saved, setSaved] = useState(false);
 
   async function load(sid?: string) {
     setLoading(true);
@@ -42,13 +46,20 @@ export default function InventarioPage() {
       body: JSON.stringify({ productId, type: move.type, quantity: Number(move.quantity), reason: move.reason || undefined }),
     });
     const j = await res.json();
-    if (j.ok) { setMoveFor(null); setMove({ type: "ENTRY", quantity: "", reason: "" }); load(stallId || undefined); }
+    if (j.ok) {
+      setMoveFor(null);
+      setMove({ type: "ENTRY", quantity: "", reason: "" });
+      load(stallId || undefined);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2600);
+    }
     else alert(j.error ?? "Error");
   }
 
   return (
     <div className="space-y-4">
       <PageHeader title="Inventario" subtitle="Existencias y movimientos de tu puesto" />
+      <CanelitoToast show={saved} sticker="inventario-actualizado" text="Inventario actualizado" />
 
       {stalls.length > 1 && (
         <select className={inputCls} value={stallId} onChange={(e) => { setStallId(e.target.value); load(e.target.value); }}>
@@ -58,7 +69,7 @@ export default function InventarioPage() {
       )}
 
       {loading ? <Spinner /> : items.length === 0 ? (
-        <EmptyState title="Sin inventario" hint="Registra productos con stock para verlos aquí." />
+        <CanelitoTip title="Todavía no llevas inventario" sticker="revisando" action={<Link href="/puesto/productos" className="puestito-focus inline-flex min-h-12 items-center rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">Ir a productos</Link>}>Si le pones existencias a tus productos, aquí te aviso cuando se te estén acabando.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {items.map((i) => {
@@ -67,13 +78,13 @@ export default function InventarioPage() {
               <div key={i.id} className="px-4 py-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-semibold text-sm">{i.product.name}</p>
-                    <p className="text-xs text-stone-400">{fmtMXN(i.product.price)} · mín: {i.product.stockMin ?? "—"}</p>
+                    <p className="font-semibold text-base">{i.product.name}</p>
+                    <p className="text-base text-[#3D392F]">{fmtMXN(i.product.price)} · mín: {i.product.stockMin ?? "—"}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className={`font-bold ${low ? "text-red-600" : ""}`}>{Number(i.quantity).toFixed(2)} {i.product.unit.toLowerCase()}</span>
-                    {low && <span className="text-xs bg-red-100 text-red-700 rounded-full px-2 py-0.5">Bajo</span>}
-                    <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setMoveFor(moveFor === i.id ? null : i.id)}>Mov.</Btn>
+                    {low && <span className="text-base bg-red-100 text-red-700 rounded-full px-2 py-0.5">Bajo</span>}
+                    <Btn variant="ghost" className="!px-3 !py-1.5 text-base" onClick={() => setMoveFor(moveFor === i.id ? null : i.id)}>Mov.</Btn>
                   </div>
                 </div>
                 {moveFor === i.id && (

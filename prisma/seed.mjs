@@ -406,10 +406,41 @@ async function main() {
     }
   }
 
+  // ─── Usuarios de prueba por rol (multi-tenant sobre membresías) ───
+  // SUPERADMIN → SUPER_ADMIN · MARKET_ADMIN → MARKET_ADMIN · STALL_ADMIN → MERCHANT · STAFF → CASHIER
+  const firstStall = await prisma.stall.findFirst({ where: { marketId: market.id }, orderBy: { number: "asc" } });
+
+  await user("yael@puestito.mx", "Yael (Superadmin)", Role.SUPER_ADMIN);
+
+  const marketAdmin = await user("admin.mercado@puestito.mx", "Admin del mercado", Role.MARKET_ADMIN);
+  await prisma.marketMember.upsert({
+    where: { marketId_userId: { marketId: market.id, userId: marketAdmin.id } },
+    update: { role: Role.MARKET_ADMIN },
+    create: { marketId: market.id, userId: marketAdmin.id, role: Role.MARKET_ADMIN },
+  });
+
+  if (firstStall) {
+    const stallAdmin = await user("vendedor@puestito.mx", "Vendedor de prueba", Role.MERCHANT);
+    await prisma.stallMember.upsert({
+      where: { stallId_userId: { stallId: firstStall.id, userId: stallAdmin.id } },
+      update: { role: Role.MERCHANT },
+      create: { stallId: firstStall.id, userId: stallAdmin.id, role: Role.MERCHANT },
+    });
+
+    const staff = await user("empleado@puestito.mx", "Empleado de prueba", Role.CASHIER, { permissions: ["sale:write"] });
+    await prisma.user.update({ where: { id: staff.id }, data: { permissions: ["sale:write"] } });
+    await prisma.stallMember.upsert({
+      where: { stallId_userId: { stallId: firstStall.id, userId: staff.id } },
+      update: { role: Role.CASHIER },
+      create: { stallId: firstStall.id, userId: staff.id, role: Role.CASHIER },
+    });
+  }
+
   console.log("Seed completado.");
   console.log("  Admin:      admin@puestito.mx / Puestito2024!");
   console.log("  Comerciante: comerciante1@demo.puestito / Demo2024!");
   console.log("  (comerciante2..5 igual patrón)");
+  console.log("  Roles: yael@puestito.mx, admin.mercado@puestito.mx, vendedor@puestito.mx, empleado@puestito.mx (misma contraseña que Admin)");
 }
 
 main().finally(() => prisma.$disconnect());

@@ -15,6 +15,8 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 
 const patchSchema = z.object({
   status: z.enum(["CONFIRMED", "READY", "COMPLETED", "CANCELLED", "REJECTED"]),
+  /** Al confirmar: en cuántos minutos estará listo (se le muestra al cliente). */
+  etaMinutes: z.number().int().min(5).max(240).optional(),
 });
 
 /** PATCH /api/v1/orders/[id] — cambio de estado del pedido (comerciante/admin). */
@@ -52,6 +54,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     where: { id },
     data: {
       status: next,
+      ...(next === "CONFIRMED" && data.etaMinutes ? { readyBy: new Date(Date.now() + data.etaMinutes * 60_000) } : {}),
+      ...(next === "READY" ? { readyAt: new Date() } : {}),
       // Pedido de tienda pagado en el puesto: al completarse la entrega se
       // considera cobrado si aún estaba UNPAID.
       ...(next === "COMPLETED" && order.paymentStatus === "UNPAID"
@@ -60,6 +64,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     },
     include: { items: true, stall: { select: { number: true, name: true } } },
   });
+
+  // Aviso al cliente con cuenta (los invitados lo ven en su página de seguimiento, que se actualiza sola).
+  if ((next === "READY" || next === "CONFIRMED") && updated.customerUserId) {
+    await prisma.notification
+      .create({
+        data: {
+          userId: updated.customerUserId,
+          stallId: updated.stallId,
+          marketId: updated.marketId,
+          type: next === "READY" ? "order.ready" : "order.confirmed",
+          title: next === "READY" ? `¡Tu pedido ${updated.number} está listo!` : `Tu pedido ${updated.number} fue confirmado`,
+          body:
+            next === "READY"
+              ? `Pasa por él al puesto ${updated.stall.number} (${updated.stall.name}).`
+              : updated.readyBy
+                ? `Estará listo cerca de las ${updated.readyBy.toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "numeric", minute: "2-digit" })}.`
+                : "El puesto ya lo está preparando.",
+          data: { orderId: updated.id, number: updated.number },
+        },
+      })
+      .catch(() => {});
+  }
 
   return ok(updated);
 }

@@ -78,6 +78,8 @@ export function pesosHablados(amount: number | string): string {
 
 export const phrases = {
   paymentReceived: (amount: number | string) => `¡Pago recibido! ${pesosHablados(amount)}.`,
+  /** Aviso del pago confirmado: "Pago de 85 pesos recibido". */
+  paymentConfirmed: (amount: number | string) => `Pago de ${pesosHablados(amount)} recibido`,
   saleCompleted: (amount: number | string) => `¡Venta completada por ${pesosHablados(amount)}!`,
   dailyTotal: (amount: number | string) => `¡Llevas ${pesosHablados(amount)} vendidos hoy!`,
 };

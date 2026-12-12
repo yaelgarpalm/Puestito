@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const auth = await requirePrincipalFromRequest(req);
   if ("response" in auth) return auth.response;
+  if (auth.principal.helperMode) return fail("En modo ayudante no se puede cambiar esto", 403);
 
   const user = await prisma.user.findUnique({
     where: { id: auth.principal.userId },
@@ -25,6 +26,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const auth = await requirePrincipalFromRequest(req);
   if ("response" in auth) return auth.response;
+  if (auth.principal.helperMode) return fail("En modo ayudante no se puede cambiar esto", 403);
   if (!process.env.TELEGRAM_BOT_TOKEN) return fail("Telegram no está configurado en el servidor", 503);
 
   // Verificar CSRF token
@@ -52,6 +54,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const auth = await requirePrincipalFromRequest(req);
   if ("response" in auth) return auth.response;
+  if (auth.principal.helperMode) return fail("En modo ayudante no se puede cambiar esto", 403);
 
   // Verificar CSRF token
   const csrfError = verifyCsrf(req, auth.principal.userId);

@@ -17,9 +17,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const order = await prisma.marketplaceOrder.findUnique({ where: { id } });
   if (!order) return fail("Pedido no encontrado", 404);
 
-  const owns = principal
-    ? order.customerUserId === principal.userId
-    : order.guestToken === guestToken;
+  const owns =
+    (!!principal && order.customerUserId === principal.userId) ||
+    (!!guestToken && !!order.guestToken && order.guestToken === guestToken);
   if (!owns) return fail("Pedido no encontrado", 404);
 
   // Solo se puede cancelar antes de que el puesto lo confirme.

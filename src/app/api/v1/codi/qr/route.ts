@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { createStallQr, getOrCreatePermanentQr } from "@/modules/payments/pey/qr";
 import { PeyError } from "@/modules/payments/pey/client";
 import { prisma } from "@/lib/prisma";
@@ -32,6 +32,11 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await parseBody(req, bodySchema);
   if (error) return error;
+  if (!canAccessStall(auth.principal, data.stallId)) return fail("Sin acceso a ese puesto", 403);
+  if (data.saleId) {
+    const sale = await prisma.sale.findUnique({ where: { id: data.saleId }, select: { stallId: true } });
+    if (!sale || sale.stallId !== data.stallId) return fail("Venta no encontrada", 404);
+  }
 
   try {
     if (data.permanent) {

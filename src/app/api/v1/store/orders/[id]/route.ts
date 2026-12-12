@@ -21,9 +21,10 @@ async function findOwnOrder(req: NextRequest, id: string) {
   });
   if (!order) return { error: fail("Pedido no encontrado", 404) } as const;
 
-  const owns = principal
-    ? order.customerUserId === principal.userId
-    : order.guestToken === guestToken;
+  // Dueño por cuenta o por el token de invitado con el que se hizo (p. ej. pidió sin cuenta y luego inició sesión).
+  const owns =
+    (!!principal && order.customerUserId === principal.userId) ||
+    (!!guestToken && !!order.guestToken && order.guestToken === guestToken);
   if (!owns) return { error: fail("Pedido no encontrado", 404) } as const;
 
   return { order } as const;
@@ -47,6 +48,8 @@ function serialize(o: NonNullable<Awaited<ReturnType<typeof findOwnOrder>>["orde
     total: Number(o.total),
     createdAt: o.createdAt,
     updatedAt: o.updatedAt,
+    readyBy: o.readyBy,
+    readyAt: o.readyAt,
     stall: o.stall,
     market: o.market,
     items: o.items.map((i) => ({

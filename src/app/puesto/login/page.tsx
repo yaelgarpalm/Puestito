@@ -53,7 +53,7 @@ export default function PuestitoLoginPage() {
           <h1 className="entra font-display text-[clamp(2rem,4vw,2.75rem)] font-extrabold leading-none tracking-[-0.035em] text-[#302D24]">
             Entra a tu puesto
           </h1>
-          <p className="entra mt-3 text-[#6E675A]" style={{ ["--d" as string]: "0.08s" }}>
+          <p className="entra mt-3 text-[#3D392F]" style={{ ["--d" as string]: "0.08s" }}>
             Vendedores y administradores de mercado.
           </p>
 
@@ -99,7 +99,7 @@ export default function PuestitoLoginPage() {
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   aria-pressed={showPassword}
-                  className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[#6E675A] transition hover:bg-[#302D24]/5 hover:text-[#302D24] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#B75D29]/20"
+                  className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[#3D392F] transition hover:bg-[#302D24]/5 hover:text-[#302D24] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#B75D29]/20"
                 >
                   {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
@@ -107,7 +107,7 @@ export default function PuestitoLoginPage() {
             </AuthField>
 
             {error && (
-              <p className="rounded-2xl bg-[#FBEAEA] px-4 py-3 text-sm font-medium text-[#A33A2B]" role="alert">
+              <p className="rounded-2xl bg-[#FBEAEA] px-4 py-3 text-base font-medium text-[#A33A2B]" role="alert">
                 {error}
               </p>
             )}
@@ -129,13 +129,13 @@ export default function PuestitoLoginPage() {
                 Registra tu puesto
               </Link>
             </p>
-            <p className="mt-3 text-sm text-[#6E675A]">
+            <p className="mt-3 text-base text-[#3D392F]">
               ¿Vienes a comprar?{" "}
               <Link href="/" className="font-semibold text-[#302D24] underline decoration-[#B75D29]/40 underline-offset-4 hover:text-[#B75D29]">
                 Ir a la tienda
               </Link>
             </p>
-            <p className="mt-6 flex items-center gap-2 text-xs text-[#6E675A]">
+            <p className="mt-6 flex items-center gap-2 text-base text-[#3D392F]">
               <ShieldCheck size={14} aria-hidden /> Pagos CoDi procesados por PEY · Conexión cifrada
             </p>
           </div>

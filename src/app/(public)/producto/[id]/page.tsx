@@ -1,3 +1,4 @@
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProduct } from "@/lib/storefront/queries";
@@ -5,7 +6,7 @@ import { toStorefrontProduct } from "@/lib/storefront/serialize";
 import { fmtMXN } from "@/lib/format";
 import ProductCard from "@/components/storefront/ProductCard";
 import { listProducts } from "@/lib/storefront/queries";
-import { ArrowLeft, MapPin, Star, Minus } from "lucide-react";
+import { ArrowLeft, MapPin, Star } from "lucide-react";
 import AddToCartButton from "@/components/storefront/AddToCartButton";
 
 export const dynamic = "force-dynamic";
@@ -112,8 +113,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
               variants={sp.variants}
             />
             {!sp.inStock && (
-              <p className="mt-2 text-sm text-[#96281B] flex items-center gap-1">
-                <Minus size={14} /> Agotado por ahora
+              <p className="mt-3 flex items-center gap-3 text-base font-semibold text-[#96281B]">
+                <CanelitoSticker name="producto-agotado" size={72} motion="nap" /> Agotado por ahora. Pregunta en el puesto cuándo vuelve.
               </p>
             )}
           </div>

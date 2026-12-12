@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { QRCode } from "react-qr-code";
+import { Printer } from "lucide-react";
 import { Card, PageHeader, Btn, Spinner } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
@@ -10,6 +11,7 @@ interface PermQr { id: string; qrString: string | null; codiQrId: string | null;
 export default function QrPage() {
   const [stallId, setStallId] = useState("");
   const [stalls, setStalls] = useState<{ id: string; number: string; name: string }[]>([]);
+  const stall = stalls.find((s) => s.id === stallId);
   const [qr, setQr] = useState<PermQr | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -44,13 +46,13 @@ export default function QrPage() {
       <PageHeader title="QR CoDi del puesto" subtitle="Monto abierto: cada pago crea su propio registro" />
 
       {stalls.length > 1 && (
-        <select className="w-full rounded-xl border border-[#E4D8C3] bg-white px-3 py-2.5 text-sm" value={stallId} onChange={(e) => { setStallId(e.target.value); setQr(null); }}>
+        <select className="w-full rounded-xl border border-[#E4D8C3] bg-white px-3 py-2.5 text-base" value={stallId} onChange={(e) => { setStallId(e.target.value); setQr(null); }}>
           {stalls.map((s) => <option key={s.id} value={s.id}>Puesto {s.number} — {s.name}</option>)}
         </select>
       )}
 
       {loading && <Spinner label="Generando QR…" />}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-base text-red-600">{error}</p>}
 
       {qr?.qrString && (
         <Card className="p-6 text-center space-y-4">
@@ -58,15 +60,35 @@ export default function QrPage() {
           <div className="mx-auto w-64 h-64 bg-white p-4 rounded-2xl border border-[#E4D8C3]">
             <QRCode value={qr.qrString} size={240} />
           </div>
-          <p className="text-xs text-stone-400">
+          <p className="text-base text-[#3D392F]">
             ID Banxico: {qr.codiQrId} · {qr.status}
           </p>
+          <Btn className="w-full" onClick={() => window.print()}>
+            <Printer size={22} aria-hidden /> Imprimir cartel para el puesto
+          </Btn>
           <Btn variant="ghost" className="w-full" onClick={generate}>Regenerar</Btn>
         </Card>
       )}
 
+      {/* Cartel imprimible: solo aparece al imprimir (ver .qr-poster en globals.css). */}
+      {qr?.qrString && (
+        <section className="qr-poster" aria-hidden>
+          <p className="qr-poster-kicker">Paga aquí con CoDi</p>
+          <h2 className="qr-poster-title">{stall ? `${stall.name} · Puesto ${stall.number}` : "Mi puesto"}</h2>
+          <div className="qr-poster-code">
+            <QRCode value={qr.qrString} size={420} />
+          </div>
+          <ol className="qr-poster-steps">
+            <li>Abre la app de tu banco</li>
+            <li>Escanea el código</li>
+            <li>Escribe el monto y confirma</li>
+          </ol>
+          <p className="qr-poster-foot">Cobros CoDi con Puestito</p>
+        </section>
+      )}
+
       {!qr && !loading && (
-        <Card className="p-6 text-center space-y-4 text-stone-500 text-sm">
+        <Card className="p-6 text-center space-y-4 text-[#3D392F] text-base">
           <p>
             Este QR permite recibir pagos CoDi de cualquier monto.
             Cada pago genera su propia transacción — no está ligado a una venta.

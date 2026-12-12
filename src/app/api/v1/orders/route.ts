@@ -2,6 +2,8 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { requireSameOrigin } from "@/lib/security";
+import { checkLoginAttempts, recordFailedAttempt } from "@/lib/rate-limit";
 
 const createSchema = z.object({
   stallId: z.string().min(1),
@@ -22,6 +24,13 @@ const createSchema = z.object({
 
 /** POST /api/v1/orders — pedido de recolección (público, sin pago en línea). */
 export async function POST(req: Request) {
+  // Público: solo desde Puestito y con tope por IP para que nadie llene de pedidos falsos a un puesto.
+  const originError = requireSameOrigin(req);
+  if (originError) return originError;
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  if (!checkLoginAttempts(`order:${ip}`).allowed) return fail("Demasiados pedidos seguidos. Intenta en unos minutos.", 429);
+  recordFailedAttempt(`order:${ip}`);
+
   const { data, error } = await parseBody(req, createSchema);
   if (error) return error;
 

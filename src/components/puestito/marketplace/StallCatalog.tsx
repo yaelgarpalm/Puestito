@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductPhoto } from "@/components/puestito/product-photo";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -150,14 +151,7 @@ export default function StallCatalog({
                 className="bg-white rounded-2xl border border-[#E4D8C3] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
               >
                 <Link href={`/producto/${p.id}`} className="block h-36 sm:h-40 bg-[#F3E9D7] relative">
-                  {p.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="absolute inset-0 grid place-items-center">
-                      <Package size={40} className="text-[#B75D29]/25" />
-                    </div>
-                  )}
+                  <ProductPhoto src={p.imageUrl} name={p.name} textClassName="text-4xl" />
                   {out && (
                     <span className="absolute top-2 left-2 rounded-full bg-black/60 text-white text-[10px] font-bold px-2 py-0.5">
                       Agotado

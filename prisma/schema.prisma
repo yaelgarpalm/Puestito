@@ -145,6 +145,8 @@ model User {
   telegramChatId       String?   // chat de Telegram vinculado (bot)
   telegramLinkCode     String?   // código one-time para vincular
   telegramLinkExpires  DateTime?
+  /// Permisos extra del usuario además de los de su rol (p. ej. un empleado con "sale:write").
+  permissions   String[] @default([])
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -833,6 +835,8 @@ model MarketplaceOrder {
   paymentMethod String?     // PAY_AT_STALL | CODI | CARD
   paymentStatus String      @default("UNPAID") // UNPAID | PENDING | PAID | REFUNDED
   paymentRef    String?     // p. ej. PeyQr.id cuando hay pago CoDi
+  readyBy       DateTime?   // hora estimada en que estará listo (la pone el puesto al confirmar)
+  readyAt       DateTime?   // cuándo el puesto lo marcó listo
   couponCode    String?
   discount      Decimal     @db.Decimal(12, 2) @default(0)
   notes         String?

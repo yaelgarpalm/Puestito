@@ -65,7 +65,11 @@ export default function LivePanel({ context, marketId, onClose, onTranscript }: 
   const historyRef = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
   const levelTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  phaseRef.current = phase;
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  const shownLevel = phase === "listening" || phase === "thinking" || phase === "speaking" ? level : 0;
 
   const setPhaseBoth = useCallback((p: Phase) => {
     phaseRef.current = p;
@@ -78,9 +82,8 @@ export default function LivePanel({ context, marketId, onClose, onTranscript }: 
       levelTimer.current = setInterval(() => {
         setLevel(0.35 + Math.random() * 0.5);
       }, 180);
-    } else {
-      setLevel(0);
-      if (levelTimer.current) clearInterval(levelTimer.current);
+    } else if (levelTimer.current) {
+      clearInterval(levelTimer.current);
     }
     return () => {
       if (levelTimer.current) clearInterval(levelTimer.current);
@@ -245,7 +248,7 @@ export default function LivePanel({ context, marketId, onClose, onTranscript }: 
         <div className="relative mb-8">
           <div
             className="absolute inset-0 rounded-full bg-[#B75D29]/30 blur-2xl transition-all duration-300"
-            style={{ transform: `scale(${1 + level * 0.9})`, opacity: 0.4 + level * 0.5 }}
+            style={{ transform: `scale(${1 + shownLevel * 0.9})`, opacity: 0.4 + shownLevel * 0.5 }}
           />
           <div
             className="relative h-36 w-36 overflow-hidden rounded-full border-4 transition-all duration-300 md:h-44 md:w-44"
@@ -258,7 +261,7 @@ export default function LivePanel({ context, marketId, onClose, onTranscript }: 
                     : phase === "thinking"
                       ? "#D99D48"
                       : "rgba(255,255,255,0.25)",
-              transform: `scale(${1 + level * 0.12})`,
+              transform: `scale(${1 + shownLevel * 0.12})`,
             }}
           >
             <Image

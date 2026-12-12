@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { ok, fail } from "@/lib/api";
+import { ok } from "@/lib/api";
 import { getOrCreateCart, requireBuyerOrGuest } from "@/lib/store/shared";
 import { loadCart, serializeCart } from "@/lib/store/cart";
 

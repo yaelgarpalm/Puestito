@@ -33,14 +33,10 @@ export async function POST(req: NextRequest) {
   });
   if (!product) return fail("Producto no disponible", 404);
 
-  let unitPrice = product.promoPrice != null && product.promoPrice.lessThan(product.price)
-    ? product.promoPrice
-    : product.price;
 
   if (data.variantId) {
     const variant = product.variants.find((v) => v.id === data.variantId);
     if (!variant) return fail("Variante no válida", 422);
-    unitPrice = variant.price;
   }
 
   const stock = availableStock(product);

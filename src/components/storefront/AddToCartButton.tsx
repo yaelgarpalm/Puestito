@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoToast } from "@/components/puestito/canelito-sticker";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cartApi } from "@/lib/storefront/cart-client";
@@ -85,6 +86,7 @@ export default function AddToCartButton({
         </button>
       </div>
       {error && <p className="text-sm text-[#96281B]">{error}</p>}
+      <CanelitoToast show={added} sticker="agregado-al-carrito" text="Agregado a tu pedido" />
     </div>
   );
 }

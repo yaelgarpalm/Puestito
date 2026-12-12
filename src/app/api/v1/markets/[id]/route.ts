@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, getPrincipalFromRequest, canAccessMarket } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { verifyCsrf } from "@/lib/security";
 import { MarketStatus, Prisma } from "@prisma/client";
@@ -25,16 +25,19 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const principal = await getPrincipalFromRequest(req);
+  const isPrivileged = !!principal && canAccessMarket(principal, id);
   const market = await prisma.market.findUnique({
     where: { id },
     include: {
-      organization: true,
-      members: { include: { user: { select: { id: true, name: true, email: true } } } },
+      organization: { select: { id: true, name: true } },
+      // Correos del equipo del mercado: solo para quien opera ese mercado.
+      ...(isPrivileged ? { members: { include: { user: { select: { id: true, name: true, email: true } } } } } : {}),
       categories: true,
       _count: { select: { stalls: true } },
     },
   });
-  if (!market) return fail("Mercado no encontrado", 404);
+  if (!market || (market.status !== "ACTIVE" && !isPrivileged)) return fail("Mercado no encontrado", 404);
   return ok({ market });
 }
 

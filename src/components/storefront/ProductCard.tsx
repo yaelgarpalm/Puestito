@@ -1,3 +1,4 @@
+import { ProductPhoto } from "@/components/puestito/product-photo";
 import Link from "next/link";
 import { fmtMXN } from "@/lib/format";
 import type { StorefrontProduct } from "@/lib/storefront/serialize";
@@ -11,16 +12,12 @@ export default function ProductCard({ product }: { product: StorefrontProduct })
       className="group flex flex-col bg-white rounded-2xl border border-[#E4D8C3] overflow-hidden hover:shadow-md transition-shadow"
     >
       <div className="relative aspect-square bg-[#F7F0E4] flex items-center justify-center overflow-hidden">
-        {product.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <span className="text-4xl text-[#D8CBB2]">🛒</span>
-        )}
+        <ProductPhoto
+          src={product.imageUrl}
+          name={product.name}
+          className="transition-transform duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+          textClassName="text-4xl"
+        />
         {onPromo && (
           <span className="absolute top-2 left-2 bg-[#C0392B] text-white text-xs font-bold px-2 py-0.5 rounded-full">
             OFERTA

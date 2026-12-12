@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ export async function GET(
       refunds: true,
     },
   });
-  if (!sale) return fail("Venta no encontrada", 404);
+  // Solo ventas de los puestos a los que tiene acceso (evita leer ventas ajenas por id).
+  if (!sale || !canAccessStall(auth.principal, sale.stallId)) return fail("Venta no encontrada", 404);
   return ok({ sale });
 }

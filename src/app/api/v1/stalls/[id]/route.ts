@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePrincipalFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePrincipalFromRequest, getPrincipalFromRequest, canAccessStall } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { hasPermission } from "@/lib/authz";
 import { verifyCsrf } from "@/lib/security";
@@ -30,24 +30,53 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const principal = await getPrincipalFromRequest(req);
+  const isPrivileged = !!principal && canAccessStall(principal, id);
+
+  // Datos públicos: lo que ya se muestra en la ficha del puesto. Nunca contacto ni datos bancarios.
   const stall = await prisma.stall.findUnique({
     where: { id },
-    include: {
-      market: { include: { organization: { select: { id: true, name: true } } } },
-      category: true,
-      location: true,
-      merchant: {
-        include: {
-          user: { select: { id: true, name: true, email: true, phone: true } },
-          bankAccounts: true,
-        },
-      },
-      members: { include: { user: { select: { id: true, name: true, email: true } } } },
-      products: { where: { status: "ACTIVE" }, select: { id: true } },
+    select: {
+      id: true,
+      number: true,
+      name: true,
+      description: true,
+      photoUrl: true,
+      status: true,
+      zone: true,
+      promotion: true,
+      latitude: true,
+      longitude: true,
+      marketId: true,
+      market: { select: { id: true, name: true, address: true, organization: { select: { id: true, name: true } } } },
+      category: { select: { id: true, name: true } },
+      location: { select: { id: true, name: true, latitude: true, longitude: true } },
+      merchant: { select: { user: { select: { name: true } } } },
+      _count: { select: { products: { where: { status: "ACTIVE" } } } },
     },
   });
-  if (!stall) return fail("Puesto no encontrado", 404);
-  return ok({ stall });
+  // Un puesto no activo solo lo ve su dueño o un administrador.
+  if (!stall || (stall.status !== "ACTIVE" && !isPrivileged)) return fail("Puesto no encontrado", 404);
+  if (!isPrivileged) return ok({ stall });
+
+  // Dueño del puesto o administrador: contacto y estado de la cuenta CoDi,
+  // sin CLABE cifrada, RFC ni identificadores de PEY.
+  const privateData = await prisma.stall.findUnique({
+    where: { id },
+    select: {
+      merchant: {
+        select: {
+          id: true,
+          user: { select: { id: true, name: true, email: true, phone: true } },
+          bankAccounts: {
+            select: { id: true, bankName: true, holderName: true, clabeLast4: true, codiStatus: true, isDefault: true },
+          },
+        },
+      },
+      members: { select: { role: true, user: { select: { id: true, name: true, email: true } } } },
+    },
+  });
+  return ok({ stall: { ...stall, ...privateData } });
 }
 
 export async function PATCH(

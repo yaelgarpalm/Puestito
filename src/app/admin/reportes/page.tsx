@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, EmptyState, fmtMXN } from "@/components/puestito/ui";
 
@@ -72,7 +73,10 @@ export default function ReportesPage() {
         }
       />
       {loading ? <Spinner /> : sessions.length === 0 ? (
-        <EmptyState title="Sin cortes registrados" />
+        <div className="flex flex-col items-center">
+          <CanelitoSticker name="reportes-administracion" size={112} motion="float" />
+          <EmptyState title="Sin cortes registrados" hint="Aquí verás los cortes de caja de cada puesto cuando los cierren." />
+        </div>
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">

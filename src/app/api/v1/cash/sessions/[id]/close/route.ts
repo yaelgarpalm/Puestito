@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { verifyCsrf } from "@/lib/security";
 import { CashSessionStatus, Prisma } from "@prisma/client";
@@ -36,7 +36,7 @@ export async function POST(
     where: { id },
     include: { movements: true },
   });
-  if (!session || session.status !== CashSessionStatus.OPEN) {
+  if (!session || !canAccessStall(auth.principal, session.stallId) || session.status !== CashSessionStatus.OPEN) {
     return fail("Sesión no encontrada o ya cerrada", 409);
   }
 
@@ -74,7 +74,7 @@ export async function POST(
   const expectedCash = session.openingFloat
     .plus(cashIn)
     .minus(cashOut);
-  const counted = new Prisma.Decimal(data.countedCash);
+  const counted = new Prisma.Decimal(String(data.countedCash));
   const difference = counted.minus(expectedCash);
 
   const result = await prisma.$transaction(async (tx) => {

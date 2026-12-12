@@ -5,6 +5,11 @@ import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui
 import { configureVoice, phrases, speak } from "@/modules/voice/client";
 import { Send, TicketPercent } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
+import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
+import PaymentAlertSettings from "@/components/puestito/seller/PaymentAlertSettings";
+import PinSettings from "@/components/puestito/seller/PinSettings";
+import { HelperModeCard } from "@/components/puestito/seller/HelperModeCard";
+import { TextSizeSetting } from "@/components/puestito/text-size-setting";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -92,11 +97,16 @@ export default function AjustesPage() {
 
   return (
     <div className="space-y-4 max-w-lg">
-      <PageHeader title="Ajustes" subtitle="Voz, notificaciones y WhatsApp" />
+      <PageHeader title="Ajustes" subtitle="Tu puesto, voz y notificaciones" />
+
+      <PaymentAlertSettings />
+      <PinSettings />
+      <TextSizeSetting />
+      <HelperModeCard />
 
       <Card className="p-5 space-y-4">
         <h2 className="font-bold">Anuncios de voz</h2>
-        <label className="flex items-center justify-between text-sm">
+        <label className="flex items-center justify-between text-base">
           <span>Activar anuncios</span>
           <input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} className="h-5 w-5 accent-[#B75D29]" />
         </label>
@@ -106,11 +116,11 @@ export default function AjustesPage() {
         <Field label={`Volumen: ${Math.round(cfg.volume * 100)}%`}>
           <input type="range" min="0" max="1" step="0.1" value={cfg.volume} onChange={(e) => setCfg({ ...cfg, volume: Number(e.target.value) })} className="w-full accent-[#B75D29]" />
         </Field>
-        <label className="flex items-center justify-between text-sm">
+        <label className="flex items-center justify-between text-base">
           <span>Anunciar importe</span>
           <input type="checkbox" checked={cfg.announceAmount} onChange={(e) => setCfg({ ...cfg, announceAmount: e.target.checked })} className="h-5 w-5 accent-[#B75D29]" />
         </label>
-        <label className="flex items-center justify-between text-sm">
+        <label className="flex items-center justify-between text-base">
           <span>Anunciar producto</span>
           <input type="checkbox" checked={cfg.announceProduct} onChange={(e) => setCfg({ ...cfg, announceProduct: e.target.checked })} className="h-5 w-5 accent-[#B75D29]" />
         </label>
@@ -118,7 +128,7 @@ export default function AjustesPage() {
           <Btn variant="ghost" onClick={test}>Probar voz</Btn>
           <Btn onClick={save}>{saved ? "Guardado ✓" : "Guardar"}</Btn>
         </div>
-        <p className="text-xs text-stone-400">
+        <p className="text-base text-[#3D392F]">
           Los anuncios usan la Web Speech API del navegador. Para funcionamiento en segundo plano
           se requiere la app Android (ver docs/PEY_INTEGRATION.md).
         </p>
@@ -136,7 +146,7 @@ export default function AjustesPage() {
               placeholder="Ej. 2x1 en aguacate hoy · Descuento en tortillas"
             />
           </Field>
-          <p className="text-xs text-stone-400">
+          <p className="text-base text-[#3D392F]">
             Se muestra en la ficha de tu puesto, en el mapa, el croquis y los resultados de búsqueda.
           </p>
           <Btn variant="ghost" disabled={promoBusy} onClick={savePromotion}>
@@ -145,24 +155,26 @@ export default function AjustesPage() {
         </Card>
       )}
 
+      {stallId && <StallLocationCard stallId={stallId} />}
+
       <Card className="p-5 space-y-3">
         <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#B75D29]" /> Telegram</h2>
         {!tg?.configured ? (
-          <p className="text-sm text-stone-500">
+          <p className="text-base text-[#3D392F]">
             El bot de Telegram estará disponible cuando el servidor configure TELEGRAM_BOT_TOKEN.
             Mientras tanto puedes usar los comandos del bot cuando se active.
           </p>
         ) : tg.linked ? (
           <div className="space-y-2">
-            <p className="text-sm text-emerald-700 font-medium">Telegram vinculado</p>
-            <p className="text-xs text-stone-400">
+            <p className="text-base text-emerald-700 font-medium">Telegram vinculado</p>
+            <p className="text-base text-[#3D392F]">
               Recibirás avisos de pagos y podrás consultar /ventas, /caja, /inventario, /ganancias, /reporte y más desde Telegram.
             </p>
             <Btn variant="ghost" disabled={tgBusy} onClick={unlinkTelegram}>Desvincular</Btn>
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-stone-500">
+            <p className="text-base text-[#3D392F]">
               Vincula tu Telegram para recibir notificaciones de pago y consultar tu negocio con comandos.
             </p>
             {tg?.deepLink ? (
@@ -170,7 +182,7 @@ export default function AjustesPage() {
                 <a href={tg.deepLink} target="_blank" rel="noreferrer" className="inline-flex">
                   <Btn><Send size={16} /> Abrir Telegram para vincular</Btn>
                 </a>
-                <p className="text-xs text-stone-400">O envía /start {tg.code} a tu bot de Telegram.</p>
+                <p className="text-base text-[#3D392F]">O envía /start {tg.code} a tu bot de Telegram.</p>
               </>
             ) : (
               <Btn onClick={linkTelegram} disabled={tgBusy}>{tgBusy ? "Generando…" : "Generar código de vinculación"}</Btn>
@@ -184,7 +196,7 @@ export default function AjustesPage() {
         <Field label="Tu número de WhatsApp">
           <input className={inputCls} placeholder="+52 55 1234 5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </Field>
-        <p className="text-xs text-stone-400">
+        <p className="text-base text-[#3D392F]">
           El reporte diario de corte de caja se enviará cuando la integración de WhatsApp
           Business esté habilitada (requiere WHATSAPP_* en el servidor).
         </p>
@@ -193,7 +205,7 @@ export default function AjustesPage() {
 
       <Card className="p-5 space-y-3">
         <h2 className="font-bold">Cuenta bancaria CoDi</h2>
-        <p className="text-sm text-stone-500">
+        <p className="text-base text-[#3D392F]">
           Para recibir pagos CoDi directamente en tu cuenta, un administrador debe registrar
           tu cuenta bancaria (CLABE) con PEY. Nunca compartas tu CLABE por chat.
         </p>

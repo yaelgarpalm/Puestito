@@ -5,7 +5,6 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody, sanitizeObject, sanitizeString } from "@/lib/api";
 import {
   getOrCreateCart,
-  requireBuyerOrGuest,
   buyerPrincipal,
   guestTokenFrom,
 } from "@/lib/store/shared";

@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
@@ -81,6 +82,8 @@ export default function AccountClient() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial al montar: load() actualiza el estado cuando responde la API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
@@ -104,9 +107,12 @@ export default function AccountClient() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#302D24]">Mi cuenta</h1>
-          <p className="text-sm text-[#6E675A]">{profile?.email}</p>
+        <div className="flex items-center gap-3">
+          <CanelitoSticker name="cuenta-perfil" size={72} motion="none" />
+          <div>
+            <h1 className="text-2xl font-bold text-[#302D24]">Mi cuenta</h1>
+            <p className="text-sm text-[#6E675A]">{profile?.email}</p>
+          </div>
         </div>
         <button
           onClick={() => signOut({ callbackUrl: "/" })}
@@ -160,7 +166,10 @@ export default function AccountClient() {
       {tab === "orders" && (
         <div className="space-y-3">
           {orders.length === 0 && (
-            <p className="text-[#6E675A] text-sm">Aún no tienes pedidos. <Link href="/productos" className="text-[#9A4A20] font-semibold">Explorar catálogo</Link></p>
+            <div className="flex items-center gap-3">
+              <CanelitoSticker name="mis-pedidos" size={88} motion="float" />
+              <p className="text-base text-[#3D392F]">Aún no tienes pedidos. <Link href="/productos" className="font-semibold text-[#9A4A20]">Explorar catálogo</Link></p>
+            </div>
           )}
           {orders.map((o) => {
             const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };

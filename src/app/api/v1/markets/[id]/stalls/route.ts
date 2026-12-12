@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, requirePrincipalFromRequest, canAccessMarket } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { verifyCsrf } from "@/lib/security";
 import { StallStatus, Role } from "@prisma/client";
@@ -23,7 +23,11 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requirePrincipalFromRequest(req);
+  if ("response" in auth) return auth.response;
   const { id } = await params;
+  // Incluye contacto de comerciantes y estado CoDi: solo para quien opera el mercado.
+  if (!canAccessMarket(auth.principal, id)) return fail("Permiso insuficiente", 403);
   const stalls = await prisma.stall.findMany({
     where: { marketId: id },
     include: {
